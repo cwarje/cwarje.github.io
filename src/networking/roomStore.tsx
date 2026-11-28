@@ -17,6 +17,7 @@ import type {
   TableEventInput,
   DealerSpeed,
   HatId,
+  DiceId,
 } from './types';
 import { readStoredDealerSpeed, normalizeDealerSpeed } from './dealerSpeed';
 import { normalizePlayerColor } from './playerColors';
@@ -67,6 +68,12 @@ import {
   sanitizeSelectedHat,
   writeSelectedHat,
 } from '../hats/hats';
+import {
+  readSelectedDice,
+  resolveNetworkSelectedDice,
+  sanitizeSelectedDice,
+  writeSelectedDice,
+} from '../dice/dice';
 
 function createBotId(): string {
   return `bot-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
@@ -534,6 +541,11 @@ export function RoomProvider({ children }: { children: React.ReactNode }) {
               msg.selectedHat,
               existingPlayer.selectedHat,
             );
+            const reconnectDice = resolveNetworkSelectedDice(
+              reconnectXp,
+              msg.selectedDice,
+              existingPlayer.selectedDice,
+            );
             const updatedRoom = {
               ...currentRoom,
               players: currentRoom.players.map(p =>
@@ -545,6 +557,7 @@ export function RoomProvider({ children }: { children: React.ReactNode }) {
                       color: msg.playerColor,
                       ...(msg.xp !== undefined ? { xp: msg.xp } : {}),
                       selectedHat: reconnectHat,
+                      selectedDice: reconnectDice,
                     }
                   : p
               ),
@@ -578,6 +591,7 @@ export function RoomProvider({ children }: { children: React.ReactNode }) {
               connected: true,
               xp: joinXp,
               selectedHat: resolveNetworkSelectedHat(joinXp, msg.selectedHat),
+              selectedDice: resolveNetworkSelectedDice(joinXp, msg.selectedDice),
             };
             connectionsRef.current.set(clientDeviceId, conn);
             const updatedRoom = {
@@ -614,6 +628,9 @@ export function RoomProvider({ children }: { children: React.ReactNode }) {
           const profileHat = msg.selectedHat !== undefined
             ? resolveNetworkSelectedHat(profileXp, msg.selectedHat)
             : sanitizeSelectedHat(profilePlayer?.selectedHat, getLevel(profileXp));
+          const profileDice = msg.selectedDice !== undefined
+            ? resolveNetworkSelectedDice(profileXp, msg.selectedDice)
+            : sanitizeSelectedDice(profilePlayer?.selectedDice, getLevel(profileXp));
           const updatedRoom = {
             ...currentRoom,
             players: currentRoom.players.map((player) =>
@@ -624,6 +641,7 @@ export function RoomProvider({ children }: { children: React.ReactNode }) {
                     color: msg.playerColor,
                     ...(msg.xp !== undefined ? { xp: msg.xp } : {}),
                     selectedHat: profileHat,
+                    selectedDice: profileDice,
                   }
                 : player
             ),
@@ -912,6 +930,10 @@ export function RoomProvider({ children }: { children: React.ReactNode }) {
               readSelectedHat(),
               getLevel(readPlayerXp()),
             ),
+            selectedDice: sanitizeSelectedDice(
+              readSelectedDice(),
+              getLevel(readPlayerXp()),
+            ),
           } as ClientMessage);
         });
 
@@ -980,6 +1002,7 @@ export function RoomProvider({ children }: { children: React.ReactNode }) {
         connected: true,
         xp: hostXp,
         selectedHat: sanitizeSelectedHat(readSelectedHat(), getLevel(hostXp)),
+        selectedDice: sanitizeSelectedDice(readSelectedDice(), getLevel(hostXp)),
       };
 
       const newRoom: RoomState = {
@@ -1150,6 +1173,10 @@ export function RoomProvider({ children }: { children: React.ReactNode }) {
                 readSelectedHat(),
                 getLevel(readPlayerXp()),
               ),
+              selectedDice: sanitizeSelectedDice(
+                readSelectedDice(),
+                getLevel(readPlayerXp()),
+              ),
             } as ClientMessage);
           });
 
@@ -1244,12 +1271,21 @@ export function RoomProvider({ children }: { children: React.ReactNode }) {
     const player = currentRoom.players.find((p) => p.id === myId);
     if (!player || player.isBot) return;
     const sanitizedHat = sanitizeSelectedHat(player.selectedHat, getLevel(normalized));
-    if (player.xp === normalized && player.selectedHat === sanitizedHat) return;
+    const sanitizedDice = sanitizeSelectedDice(player.selectedDice, getLevel(normalized));
+    if (
+      player.xp === normalized &&
+      player.selectedHat === sanitizedHat &&
+      player.selectedDice === sanitizedDice
+    ) {
+      return;
+    }
 
     const updatedRoom = {
       ...currentRoom,
       players: currentRoom.players.map((p) =>
-        p.id === myId ? { ...p, xp: normalized, selectedHat: sanitizedHat } : p
+        p.id === myId
+          ? { ...p, xp: normalized, selectedHat: sanitizedHat, selectedDice: sanitizedDice }
+          : p
       ),
     };
     setRoom(updatedRoom);
@@ -1268,6 +1304,7 @@ export function RoomProvider({ children }: { children: React.ReactNode }) {
           deviceId: myId,
           xp: normalized,
           selectedHat: sanitizedHat,
+          selectedDice: sanitizedDice,
         } as ClientMessage);
       }
     });
@@ -1307,6 +1344,47 @@ export function RoomProvider({ children }: { children: React.ReactNode }) {
           deviceId: myId,
           xp: player.xp ?? normalizedXp,
           selectedHat: sanitized,
+          selectedDice: sanitizeSelectedDice(player.selectedDice, getLevel(normalizedXp)),
+        } as ClientMessage);
+      }
+    });
+  }, [myId, isHost, broadcastRoomState]);
+
+  const updateSelectedDice = useCallback((diceId: DiceId) => {
+    const normalizedXp = readPlayerXp();
+    const sanitized = sanitizeSelectedDice(diceId, getLevel(normalizedXp));
+    writeSelectedDice(sanitized);
+
+    const currentRoom = roomRef.current;
+    if (!currentRoom || !myId) return;
+
+    const player = currentRoom.players.find((p) => p.id === myId);
+    if (!player || player.isBot) return;
+    if (player.selectedDice === sanitized) return;
+
+    const updatedRoom = {
+      ...currentRoom,
+      players: currentRoom.players.map((p) =>
+        p.id === myId ? { ...p, selectedDice: sanitized } : p
+      ),
+    };
+    setRoom(updatedRoom);
+
+    if (isHost) {
+      broadcastRoomState(updatedRoom);
+      return;
+    }
+
+    connectionsRef.current.forEach((conn) => {
+      if (conn.open) {
+        conn.send({
+          type: 'update-profile',
+          playerName: player.name,
+          playerColor: player.color,
+          deviceId: myId,
+          xp: player.xp ?? normalizedXp,
+          selectedHat: sanitizeSelectedHat(player.selectedHat, getLevel(normalizedXp)),
+          selectedDice: sanitized,
         } as ClientMessage);
       }
     });
@@ -2949,6 +3027,7 @@ export function RoomProvider({ children }: { children: React.ReactNode }) {
         updateProfile,
         updatePlayerXp,
         updateSelectedHat,
+        updateSelectedDice,
         rejoinRoom,
         leaveRoom,
         removePlayer,

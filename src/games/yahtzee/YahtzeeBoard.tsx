@@ -18,6 +18,8 @@ import {
 } from '../../components/Dice';
 import { DEFAULT_PLAYER_COLOR, PLAYER_COLOR_HEX, getPlayerHudTextColor } from '../../networking/playerColors';
 import { GameOverPlayerName, getGameOverXpAwards } from '../../xp/gameOverXp';
+import type { Player } from '../../networking/types';
+import { getLobbyPlayerSanitizedDiceId } from '../../dice/dice';
 
 const DICE_COUNT = 5;
 
@@ -48,10 +50,15 @@ interface YahtzeeBoardProps {
   state: YahtzeeState;
   myId: string;
   onAction: (action: unknown) => void;
+  lobbyPlayers?: Player[];
 }
 
-export default function YahtzeeBoard({ state, myId, onAction }: YahtzeeBoardProps) {
+export default function YahtzeeBoard({ state, myId, onAction, lobbyPlayers }: YahtzeeBoardProps) {
   const isMyTurn = state.players[state.currentPlayerIndex]?.id === myId;
+  const rollerDiceTheme = getLobbyPlayerSanitizedDiceId(
+    state.players[state.currentPlayerIndex]?.id,
+    lobbyPlayers,
+  );
   const myPlayer = state.players.find(p => p.id === myId);
   const hasRolled = state.rollsLeft < 3;
   const canUseBonusRoll =
@@ -439,6 +446,7 @@ export default function YahtzeeBoard({ state, myId, onAction }: YahtzeeBoardProp
                 rolling={isRolling && !state.held[i]}
                 held={state.held[i]}
                 golden={isYahtzeeCelebrationVisible}
+                themeId={rollerDiceTheme}
                 onClick={() => handleToggleHold(i)}
                 onTransitionEnd={i === rollingAnchorIndex ? handleRollEnd : undefined}
                 disabled={!isMyTurn || !hasRolled || state.rollsLeft === 0 || isRolling}

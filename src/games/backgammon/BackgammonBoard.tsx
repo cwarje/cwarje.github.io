@@ -25,12 +25,15 @@ import {
 import type { BackgammonAction, BackgammonState, MoveFrom, MoveTo, Side, BackgammonPlayer } from './types';
 import { GameOverPlayerName, getGameOverXpAwards } from '../../xp/gameOverXp';
 import { currentSide } from './types';
+import type { DiceId, Player } from '../../networking/types';
+import { getLobbyPlayerSanitizedDiceId } from '../../dice/dice';
 
 interface BackgammonBoardProps {
   state: unknown;
   myId: string;
   onAction: (action: unknown) => void;
   isHost?: boolean;
+  lobbyPlayers?: Player[];
 }
 
 function signedCount(points: number[], index: number, side: Side): number {
@@ -79,6 +82,7 @@ function BackgammonRollArea({
   showClearSelection,
   onClearSelection,
   onDiceSettled,
+  themeId,
 }: {
   dice: { d1: number; d2: number } | null;
   showRollButton: boolean;
@@ -89,6 +93,7 @@ function BackgammonRollArea({
   showClearSelection: boolean;
   onClearSelection: () => void;
   onDiceSettled?: () => void;
+  themeId?: DiceId;
 }) {
   const [isRolling, setIsRolling] = useState(false);
   const [settledDice, setSettledDice] = useState<{ d1: number; d2: number } | null>(null);
@@ -160,6 +165,7 @@ function BackgammonRollArea({
               orientation={orientations[0]}
               rolling={awaitingRollAnimation}
               disabled
+              themeId={themeId}
               onTransitionEnd={handleRollEnd}
               ariaLabel={`Die ${dice.d1}`}
             />
@@ -167,6 +173,7 @@ function BackgammonRollArea({
               orientation={orientations[1]}
               rolling={awaitingRollAnimation}
               disabled
+              themeId={themeId}
               ariaLabel={`Die ${dice.d2}`}
             />
           </>
@@ -239,11 +246,12 @@ function AnimatedChecker({
   );
 }
 
-export default function BackgammonBoard({ state, myId, onAction, isHost = false }: BackgammonBoardProps) {
+export default function BackgammonBoard({ state, myId, onAction, isHost = false, lobbyPlayers }: BackgammonBoardProps) {
   const s = state as BackgammonState;
   const myPlayer = s.players.find((p) => p.id === myId);
   const mySide: Side = myPlayer?.side ?? 'white';
   const current = s.players[s.currentPlayerIndex];
+  const rollerDiceTheme = getLobbyPlayerSanitizedDiceId(current?.id, lobbyPlayers);
   const isMyTurn = current?.id === myId;
   const turnSide = currentSide(s);
 
@@ -664,6 +672,7 @@ export default function BackgammonBoard({ state, myId, onAction, isHost = false 
             if (s.dice) setSettledDice([s.dice[0], s.dice[1]]);
             setRollPending(false);
           }}
+          themeId={rollerDiceTheme}
         />
       </div>
     </div>

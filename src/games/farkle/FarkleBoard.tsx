@@ -11,11 +11,14 @@ import { getPlayerHudTextColor } from '../../networking/playerColors';
 import { scoreKeptDice } from './logic';
 import type { FarkleState } from './types';
 import { GameOverPlayerName, getGameOverXpAwards } from '../../xp/gameOverXp';
+import type { Player } from '../../networking/types';
+import { getLobbyPlayerSanitizedDiceId } from '../../dice/dice';
 
 interface FarkleBoardProps {
   state: FarkleState;
   myId: string;
   onAction: (action: unknown) => void;
+  lobbyPlayers?: Player[];
 }
 
 const DICE_COUNT = 6;
@@ -47,7 +50,7 @@ function createInitialOrientations(): CubeOrientation[] {
   return Array.from({ length: DICE_COUNT }, () => ({ x: 0, y: 0 }));
 }
 
-export default function FarkleBoard({ state, myId, onAction }: FarkleBoardProps) {
+export default function FarkleBoard({ state, myId, onAction, lobbyPlayers }: FarkleBoardProps) {
   const [selectionState, setSelectionState] = useState<{ token: string; values: boolean[] }>({
     token: '',
     values: Array.from({ length: DICE_COUNT }, () => false),
@@ -59,6 +62,7 @@ export default function FarkleBoard({ state, myId, onAction }: FarkleBoardProps)
   const [showFarkleMessage, setShowFarkleMessage] = useState(false);
   const prevDiceRef = useRef<number[] | null>(null);
   const currentPlayer = state.players[state.currentPlayerIndex];
+  const rollerDiceTheme = getLobbyPlayerSanitizedDiceId(currentPlayer?.id, lobbyPlayers);
   const currentPlayerColor = getPlayerHudTextColor(currentPlayer?.color);
   const isMyTurn = currentPlayer?.id === myId;
   const myPlayer = state.players.find((player) => player.id === myId) ?? null;
@@ -311,6 +315,7 @@ export default function FarkleBoard({ state, myId, onAction }: FarkleBoardProps)
                       rolling={false}
                       held
                       disabled
+                      themeId={rollerDiceTheme}
                       ariaLabel={`Set aside die ${index + 1}`}
                     />
                   ))
@@ -343,6 +348,7 @@ export default function FarkleBoard({ state, myId, onAction }: FarkleBoardProps)
                     orientation={orientations[index] ?? faceOrientations[(die as DiceValue) || 1]}
                     rolling={isRolling && !state.kept[index]}
                     held={isKept || isSelected}
+                    themeId={rollerDiceTheme}
                     onClick={() => toggleSelect(index)}
                     onTransitionEnd={index === rollingAnchorIndex ? handleRollEnd : undefined}
                     disabled={!isMyTurn || state.phase !== 'choose' || isKept}

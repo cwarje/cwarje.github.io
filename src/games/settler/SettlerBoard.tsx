@@ -51,7 +51,8 @@ import {
   type DiceValue,
 } from '../../components/Dice';
 import { PLAYER_COLOR_HEX, getPlayerHudTextColor } from '../../networking/playerColors';
-import type { PlayerColor } from '../../networking/types';
+import type { DiceId, Player, PlayerColor } from '../../networking/types';
+import { getLobbyPlayerSanitizedDiceId } from '../../dice/dice';
 
 /**
  * Settlers board UI: renders `SettlerState`, sends `SettlerAction` through `onAction`, and drives
@@ -115,6 +116,7 @@ interface SettlerBoardProps {
   state: unknown;
   myId: string;
   onAction: (payload: unknown) => void;
+  lobbyPlayers?: Player[];
 }
 
 /** After toggling a build button, the next legal board click completes that build (main phase). */
@@ -236,6 +238,7 @@ function SettlerTurnDiceSlot({
   forceAnimateOnFirstDice,
   allowRollWithVisibleDice,
   onRollAnimationSettled,
+  themeId,
 }: {
   dice: { d1: number; d2: number } | null;
   showRollButton: boolean;
@@ -246,6 +249,7 @@ function SettlerTurnDiceSlot({
   allowRollWithVisibleDice?: boolean;
   /** Fires after the spin finishes, or immediately when faces snap without a CSS transition. */
   onRollAnimationSettled?: () => void;
+  themeId?: DiceId;
 }) {
   const [isRolling, setIsRolling] = useState(false);
   const [orientations, setOrientations] = useState<[CubeOrientation, CubeOrientation]>(() =>
@@ -328,16 +332,23 @@ function SettlerTurnDiceSlot({
             rolling={isRolling}
             disabled
             size={diceSize}
+            themeId={themeId}
             onTransitionEnd={handleRollEnd}
           />
-          <Dice orientation={orientations[1]} rolling={isRolling} disabled size={diceSize} />
+          <Dice
+            orientation={orientations[1]}
+            rolling={isRolling}
+            disabled
+            size={diceSize}
+            themeId={themeId}
+          />
         </div>
       )}
     </div>
   );
 }
 
-export default function SettlerBoard({ state, myId, onAction }: SettlerBoardProps) {
+export default function SettlerBoard({ state, myId, onAction, lobbyPlayers }: SettlerBoardProps) {
   const s = state as SettlerState;
   const myIndex = s.players.findIndex((p) => p.id === myId);
   const myPlayer = myIndex >= 0 ? s.players[myIndex] : null;
@@ -2193,6 +2204,7 @@ export default function SettlerBoard({ state, myId, onAction }: SettlerBoardProp
                             forceAnimateOnFirstDice={isSetupOrderRollPhase}
                             allowRollWithVisibleDice={isSetupOrderRollPhase}
                             onRollAnimationSettled={handleRollAnimationSettled}
+                            themeId={getLobbyPlayerSanitizedDiceId(p.id, lobbyPlayers)}
                           />
                         )}
                       </div>

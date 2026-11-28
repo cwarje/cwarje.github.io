@@ -20,12 +20,19 @@ import {
 import { DEALER_SPEED_OPTIONS } from '../networking/dealerSpeed';
 import { gameHasCardDealing } from '../games/registry';
 import HatShopModal from './HatShopModal';
+import DiceShopModal from './DiceShopModal';
 import {
   HAT_CATALOG,
   getPlayerLevelForPlayer,
   readSelectedHat,
   sanitizeSelectedHat,
 } from '../hats/hats';
+import {
+  DICE_CATALOG,
+  readSelectedDice,
+  sanitizeSelectedDice,
+} from '../dice/dice';
+import { Dice, faceOrientations } from './Dice';
 import { readPlayerXp } from '../xp/progress';
 import HeaderLevelProgress from './HeaderLevelProgress';
 
@@ -48,6 +55,7 @@ export default function LobbyMenu({ variant = 'default' }: LobbyMenuProps) {
   const isHomePage = useLocation().pathname === '/';
   const [activePanel, setActivePanel] = useState<MenuPanel | null>(null);
   const [hatShopOpen, setHatShopOpen] = useState(false);
+  const [diceShopOpen, setDiceShopOpen] = useState(false);
   const [nameInput, setNameInput] = useState(() => localStorage.getItem('playerName') || '');
   const [colorInput, setColorInput] = useState<PlayerColor>(() => normalizePlayerColor(localStorage.getItem('playerColor')));
   const [favoriteBots, setFavoriteBots] = useState<FavoriteBot[]>(() => readCustomBots());
@@ -215,6 +223,8 @@ export default function LobbyMenu({ variant = 'default' }: LobbyMenuProps) {
   const playerLevel = getPlayerLevelForPlayer({ xp: playerXp });
   const equippedHatId = sanitizeSelectedHat(myPlayer?.selectedHat ?? readSelectedHat(), playerLevel);
   const equippedHat = HAT_CATALOG.find((h) => h.id === equippedHatId) ?? HAT_CATALOG[0];
+  const equippedDiceId = sanitizeSelectedDice(myPlayer?.selectedDice ?? readSelectedDice(), playerLevel);
+  const equippedDice = DICE_CATALOG.find((d) => d.id === equippedDiceId) ?? DICE_CATALOG[0];
 
   const pillTriggerClassName =
     'flex h-9 items-center gap-1.5 px-3 rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 text-sm font-medium leading-none text-gray-300 hover:text-white transition-all disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer';
@@ -233,7 +243,7 @@ export default function LobbyMenu({ variant = 'default' }: LobbyMenuProps) {
     </motion.div>
   );
 
-  const renderProfileSection = (showChangeHat: boolean) => (
+  const renderProfileSection = (showCosmetics: boolean) => (
     <div className="px-5 py-4 space-y-3">
       <p className="text-[11px] font-medium text-surface-500 uppercase tracking-wider">Profile</p>
       <div className="flex items-center gap-2 min-w-0">
@@ -253,34 +263,58 @@ export default function LobbyMenu({ variant = 'default' }: LobbyMenuProps) {
         </button>
       </div>
       <ColorSwatchGrid value={colorInput} onChange={handleSelectColor} />
-      {showChangeHat && (
-        <button
-          type="button"
-          onClick={() => {
-            closePanel();
-            setHatShopOpen(true);
-          }}
-          aria-label={`Change Hat, currently ${equippedHat.label}`}
-          className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-lg border border-surface-200 bg-surface-100 px-3 py-2 text-sm font-medium text-surface-800 transition-colors hover:bg-surface-200"
-        >
-          <span className="min-w-0 text-left">Change Hat</span>
-          <div
-            className={`flex h-9 w-9 shrink-0 justify-center rounded-md border border-surface-200/80 bg-white ${equippedHat.imageUrl ? 'items-end' : 'items-center'}`}
-            aria-hidden
+      {showCosmetics && (
+        <>
+          <button
+            type="button"
+            onClick={() => {
+              closePanel();
+              setHatShopOpen(true);
+            }}
+            aria-label={`Change Hat, currently ${equippedHat.label}`}
+            className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-lg border border-surface-200 bg-surface-100 px-3 py-2 text-sm font-medium text-surface-800 transition-colors hover:bg-surface-200"
           >
-            {equippedHat.imageUrl ? (
-              <img
-                src={equippedHat.imageUrl}
-                alt=""
-                className="max-h-8 max-w-8 object-contain"
+            <span className="min-w-0 text-left">Change Hat</span>
+            <div
+              className={`flex h-9 w-9 shrink-0 justify-center rounded-md border border-surface-200/80 bg-white ${equippedHat.imageUrl ? 'items-end' : 'items-center'}`}
+              aria-hidden
+            >
+              {equippedHat.imageUrl ? (
+                <img
+                  src={equippedHat.imageUrl}
+                  alt=""
+                  className="max-h-8 max-w-8 object-contain"
+                />
+              ) : (
+                <span className="text-[9px] font-semibold uppercase tracking-wide text-surface-400">
+                  None
+                </span>
+              )}
+            </div>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              closePanel();
+              setDiceShopOpen(true);
+            }}
+            aria-label={`Change Dice, currently ${equippedDice.label}`}
+            className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-lg border border-surface-200 bg-surface-100 px-3 py-2 text-sm font-medium text-surface-800 transition-colors hover:bg-surface-200"
+          >
+            <span className="min-w-0 text-left">Change Dice</span>
+            <div
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-surface-200/80 bg-white"
+              aria-hidden
+            >
+              <Dice
+                orientation={faceOrientations[1]}
+                themeId={equippedDiceId}
+                size="1.75rem"
+                disabled
               />
-            ) : (
-              <span className="text-[9px] font-semibold uppercase tracking-wide text-surface-400">
-                None
-              </span>
-            )}
-          </div>
-        </button>
+            </div>
+          </button>
+        </>
       )}
     </div>
   );
@@ -636,6 +670,7 @@ export default function LobbyMenu({ variant = 'default' }: LobbyMenuProps) {
       </AnimatePresence>
 
       <HatShopModal open={hatShopOpen} onClose={() => setHatShopOpen(false)} />
+      <DiceShopModal open={diceShopOpen} onClose={() => setDiceShopOpen(false)} />
     </div>
   );
 }

@@ -71,6 +71,7 @@ function createRoomContext(overrides: Partial<RoomContextValue> = {}): RoomConte
     setDealerSpeed: vi.fn(),
     updatePlayerXp: vi.fn(),
     updateSelectedHat: vi.fn(),
+    updateSelectedDice: vi.fn(),
     error: null,
     clearError: vi.fn(),
     connecting: false,
@@ -295,6 +296,41 @@ describe('LobbyMenu hats', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Lobby' }));
 
     expect(screen.queryByRole('button', { name: 'Change Hat' })).not.toBeInTheDocument();
+  });
+});
+
+describe('LobbyMenu dice', () => {
+  it('shows the equipped dice on the Change dice button', () => {
+    renderOpenProfileMenu({
+      myPlayer: createPlayer({ selectedDice: 'ruby', xp: 1500 }),
+    });
+
+    expect(
+      screen.getByRole('button', { name: 'Change Dice, currently Ruby' }),
+    ).toBeInTheDocument();
+  });
+
+  it('opens dice shop dialog from Change dice on the homepage', () => {
+    renderOpenProfileMenu();
+
+    fireEvent.click(screen.getByRole('button', { name: /Change Dice/i }));
+
+    expect(screen.getByRole('dialog', { name: 'Choose dice' })).toBeInTheDocument();
+    expect(screen.getByRole('listbox', { name: 'Choose dice' })).toBeInTheDocument();
+  });
+
+  it('hides Change dice on the game page', () => {
+    mockUseRoomContext.mockReturnValue(createRoomContext());
+
+    render(
+      <MemoryRouter initialEntries={['/game/ABCD']}>
+        <LobbyMenu variant="icon" />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Lobby' }));
+
+    expect(screen.queryByRole('button', { name: /Change Dice/i })).not.toBeInTheDocument();
   });
 });
 

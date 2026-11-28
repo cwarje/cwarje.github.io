@@ -41,6 +41,9 @@
 }
 
 .dice-scene {
+  --dice-face-bg: #ffffff;
+  --dice-face-border: #000000;
+  --dice-pip-color: #0f172a;
   width: var(--dice-size, 3.5rem);
   height: var(--dice-size, 3.5rem);
   perspective: 680px;
@@ -85,12 +88,12 @@
   align-items: center;
   justify-items: center;
   border-radius: 0;
-  border: 3px solid #000;
-  background: #fff;
+  border: 3px solid var(--dice-face-border, #000);
+  background: var(--dice-face-bg, #fff);
 }
 
-.dice-cube.held .pip-face {
-  background: #9ca3af;
+.dice-cube.held:not(.golden) .pip-face {
+  background: var(--dice-held-face-bg, #9ca3af);
 }
 
 .dice-cube.golden .pip-face {
@@ -140,7 +143,7 @@
 }
 
 .pip-on {
-  background: #0f172a;
+  background: var(--dice-pip-color, #0f172a);
 }
 
 .dice-cube.golden .pip-on {

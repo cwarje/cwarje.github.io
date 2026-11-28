@@ -1,5 +1,7 @@
-import { type TransitionEvent } from 'react';
+import { type CSSProperties, type TransitionEvent } from 'react';
 import { motion } from 'framer-motion';
+import type { DiceId } from '../../networking/types';
+import { getDiceThemeStyle } from '../../dice/dice';
 import './Dice.css';
 
 export type DiceValue = 1 | 2 | 3 | 4 | 5 | 6;
@@ -58,6 +60,7 @@ interface DiceProps {
   disabled?: boolean;
   className?: string;
   ariaLabel?: string;
+  themeId?: DiceId;
 }
 
 export default function Dice({
@@ -71,11 +74,15 @@ export default function Dice({
   disabled = false,
   className = '',
   ariaLabel,
+  themeId = 'classic',
 }: DiceProps) {
-  const sizeStyle = size ? { '--dice-size': size } as React.CSSProperties : undefined;
+  const themeStyle = getDiceThemeStyle(themeId);
+  const sizeStyle = size ? { '--dice-size': size } as CSSProperties : undefined;
+  const sceneStyle: CSSProperties | undefined =
+    sizeStyle || themeStyle ? { ...themeStyle, ...sizeStyle } : undefined;
 
   return (
-    <div className={`dice-scene ${className}`.trim()} style={sizeStyle}>
+    <div className={`dice-scene ${className}`.trim()} style={sceneStyle}>
       <motion.div
         className="dice-interactive"
         whileHover={!rolling && !held && !disabled ? { scale: 1.02, y: -4 } : {}}

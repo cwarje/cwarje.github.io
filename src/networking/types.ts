@@ -57,6 +57,18 @@ export type HatId =
   | 'fedora'
   | 'partycowboy'
   | 'luffy';
+export type DiceId =
+  | 'classic'
+  | 'ruby'
+  | 'sapphire'
+  | 'emerald'
+  | 'amethyst'
+  | 'amber'
+  | 'coral'
+  | 'cyan'
+  | 'midnight'
+  | 'rosegold'
+  | 'obsidian';
 export interface GameStartOptions {
   targetScore?: HeartsTargetScore;
   farkleTargetScore?: FarkleTargetScore;
@@ -87,6 +99,7 @@ export interface Player {
   connected: boolean;
   xp?: number;
   selectedHat?: HatId;
+  selectedDice?: DiceId;
 }
 
 export interface TableEvent {
@@ -103,8 +116,8 @@ export type TableEventInput = Omit<TableEvent, 'gameType' | 'fromPlayerId' | 'cr
 
 // Messages from client to host
 export type ClientMessage =
-  | { type: 'join'; playerName: string; playerColor: PlayerColor; deviceId: string; xp?: number; selectedHat?: HatId }
-  | { type: 'update-profile'; playerName: string; playerColor: PlayerColor; deviceId: string; xp?: number; selectedHat?: HatId }
+  | { type: 'join'; playerName: string; playerColor: PlayerColor; deviceId: string; xp?: number; selectedHat?: HatId; selectedDice?: DiceId }
+  | { type: 'update-profile'; playerName: string; playerColor: PlayerColor; deviceId: string; xp?: number; selectedHat?: HatId; selectedDice?: DiceId }
   | { type: 'action'; payload: unknown; deviceId: string }
   | { type: 'table-event'; event: TableEventInput; deviceId: string }
   | { type: 'leave' }
@@ -140,6 +153,7 @@ export interface RoomContextValue {
   updateProfile: (playerName: string, playerColor: PlayerColor) => void;
   updatePlayerXp: (xp: number) => void;
   updateSelectedHat: (hatId: HatId) => void;
+  updateSelectedDice: (diceId: DiceId) => void;
   rejoinRoom: (roomCode: string) => Promise<void>;
   leaveRoom: () => void;
   removePlayer: (playerId: string) => void;

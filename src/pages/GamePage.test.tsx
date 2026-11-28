@@ -73,6 +73,7 @@ function createRoomContext(overrides: Partial<RoomContextValue> = {}): RoomConte
     setDealerSpeed: vi.fn(),
     updatePlayerXp: vi.fn(),
     updateSelectedHat: vi.fn(),
+    updateSelectedDice: vi.fn(),
     error: null,
     clearError: vi.fn(),
     connecting: false,
