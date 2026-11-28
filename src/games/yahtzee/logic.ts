@@ -1,4 +1,4 @@
-import type { Player } from '../../networking/types';
+import type { GameStartOptions, Player } from '../../networking/types';
 import { tiersByScoreDesc } from '../../xp/placementTiers';
 import type { YahtzeeState, YahtzeeAction, YahtzeePlayer, Scorecard, ScoreCategory } from './types';
 
@@ -153,7 +153,23 @@ function calcTotal(sc: Scorecard, bonusCount: number): number {
   return upper + upperBonus + lower + bonusCount * 100;
 }
 
-export function createYahtzeeState(players: Player[]): YahtzeeState {
+function isBonusRollEnabled(state: YahtzeeState): boolean {
+  return state.bonusRollEnabled === true;
+}
+
+function isBonusRollUsed(state: YahtzeeState, playerId: string): boolean {
+  return state.bonusRollUsed?.[playerId] === true;
+}
+
+function canUseBonusRoll(state: YahtzeeState, playerId: string): boolean {
+  return (
+    isBonusRollEnabled(state) &&
+    state.rollsLeft === 0 &&
+    !isBonusRollUsed(state, playerId)
+  );
+}
+
+export function createYahtzeeState(players: Player[], options?: GameStartOptions): YahtzeeState {
   return {
     players: players.map(p => ({
       id: p.id,
@@ -172,6 +188,8 @@ export function createYahtzeeState(players: Player[]): YahtzeeState {
     gameOver: false,
     yahtzeeBonus: {},
     lastScoredCategory: {},
+    bonusRollEnabled: options?.yahtzeeBonusRoll === true,
+    bonusRollUsed: {},
   };
 }
 
@@ -193,6 +211,14 @@ export function processYahtzeeAction(state: unknown, action: unknown, playerId: 
         dice: newDice,
         rollsLeft: s.rollsLeft - 1,
         held: s.rollsLeft === 3 ? [false, false, false, false, false] : s.held,
+      };
+    }
+    case 'use-bonus-roll': {
+      if (!canUseBonusRoll(s, playerId)) return state;
+      return {
+        ...s,
+        rollsLeft: 1,
+        bonusRollUsed: { ...(s.bonusRollUsed ?? {}), [playerId]: true },
       };
     }
     case 'toggle-hold': {
@@ -289,7 +315,18 @@ export function willYahtzeeBotScore(state: unknown): boolean {
   const player = s.players[s.currentPlayerIndex];
   if (!player || !player.isBot) return false;
   if (s.rollsLeft === 3) return false; // will roll first
-  return s.rollsLeft === 0; // bots always use all rerolls before scoring
+  if (s.rollsLeft > 0) return false;
+  if (canUseBonusRoll(s, player.id) && shouldUseBonusRoll(s.dice, player.scorecard)) {
+    return false;
+  }
+  return true; // bots always use all rerolls before scoring
+}
+
+export function shouldUseBonusRoll(dice: number[], scorecard: Scorecard): boolean {
+  const available = getAvailableCategories(dice, scorecard);
+  if (available.length === 0) return false;
+  const bestCategory = pickBestCategory(dice, available, scorecard);
+  return shouldReroll(dice, bestCategory, scorecard, 1);
 }
 
 // Bot AI — performs exactly ONE step per call (one roll or one score)
@@ -337,7 +374,10 @@ export function runYahtzeeBotTurn(state: unknown): unknown {
     };
   }
 
-  // Step 3: No rolls left, score the best category.
+  // Step 3: No rolls left — optionally spend one-time bonus roll, else score.
+  if (canUseBonusRoll(s, currentPlayer.id) && shouldUseBonusRoll(s.dice, currentPlayer.scorecard)) {
+    return processYahtzeeAction(s, { type: 'use-bonus-roll' }, currentPlayer.id);
+  }
   return processYahtzeeAction(s, { type: 'score', category: bestCategory }, currentPlayer.id);
 }
 

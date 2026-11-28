@@ -38,9 +38,12 @@ export interface YahtzeeState {
   gameOver: boolean;
   yahtzeeBonus: Record<string, number>; // player id -> bonus count
   lastScoredCategory: Record<string, ScoreCategory | null>; // player id -> most recently scored category
+  bonusRollEnabled: boolean;
+  bonusRollUsed: Record<string, boolean>; // player id -> whether one-time bonus roll was spent
 }
 
 export type YahtzeeAction =
   | { type: 'roll' }
   | { type: 'toggle-hold'; index: number }
-  | { type: 'score'; category: ScoreCategory };
+  | { type: 'score'; category: ScoreCategory }
+  | { type: 'use-bonus-roll' };

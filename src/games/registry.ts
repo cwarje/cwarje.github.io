@@ -68,6 +68,7 @@ import {
 } from './backgammon/logic';
 
 import YahtzeeBoard from './yahtzee/YahtzeeBoard';
+import YahtzeeOptions from './yahtzee/YahtzeeOptions';
 import FarkleBoard from './farkle/FarkleBoard';
 import HeartsBoard from './hearts/HeartsBoard';
 import PokerBoard from './poker/PokerBoard';
@@ -227,12 +228,14 @@ export const GAME_REGISTRY: Record<GameType, GameDefinition> = {
         'If your dice don\'t match a category, you score 0 for the chosen slot.',
         'The upper section (Ones through Sixes) scores the sum of matching dice. A bonus of 35 points is awarded if the upper section totals 63 or more.',
         'The lower section includes Three of a Kind, Four of a Kind, Full House (25 pts), Small Straight (30 pts), Large Straight (40 pts), Yahtzee (50 pts), and Chance (sum of all dice).',
+        'Optional Bonus roll variant: each player may use one extra roll per game after their third roll on a turn.',
       ],
       howToPlay: [
         'Click "Roll" to roll all five dice.',
         'Click individual dice to hold or unhold them before your next roll.',
         'After up to 3 rolls, click a category on the scorecard to lock in your score for that round.',
         'Play continues until all 13 categories are filled. Highest total wins!',
+        'Optional: with Bonus roll enabled at game start, each player gets one extra roll per game to use after their 3 normal rolls on any turn.',
       ],
     },
     icon: Dice5,
@@ -246,13 +249,14 @@ export const GAME_REGISTRY: Record<GameType, GameDefinition> = {
       panelBg: 'bg-amber-950',
       labelColor: 'text-amber-200',
     },
-    createState: createYahtzeeState,
+    createState: (players, options) => createYahtzeeState(players, options),
     processAction: processYahtzeeAction,
     isOver: isYahtzeeOver,
     runBotTurn: runYahtzeeBotTurn,
     getWinners: getYahtzeeWinners,
     getXpPlacementTiers: getYahtzeeXpPlacementTiers,
     Board: YahtzeeBoard,
+    OptionsPanel: YahtzeeOptions,
     fullBoard: true,
     production: true,
   },

@@ -73,6 +73,7 @@ export interface GameStartOptions {
   minigolfTheme?: MinigolfThemeOption;
   minigolfHoleCount?: MinigolfHoleCount;
   backgammonMatchFormat?: BackgammonMatchFormat;
+  yahtzeeBonusRoll?: boolean;
   botCount?: number;
   selectedBots?: { id: string; name: string; color: PlayerColor }[];
 }

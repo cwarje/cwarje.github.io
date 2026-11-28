@@ -49,6 +49,8 @@ function makeBotTurnState(overrides: Partial<YahtzeeState> = {}): YahtzeeState {
     gameOver: false,
     yahtzeeBonus: {},
     lastScoredCategory: {},
+    bonusRollEnabled: false,
+    bonusRollUsed: {},
     ...overrides,
   };
 }

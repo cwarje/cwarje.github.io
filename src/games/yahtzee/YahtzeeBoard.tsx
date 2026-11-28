@@ -54,6 +54,11 @@ export default function YahtzeeBoard({ state, myId, onAction }: YahtzeeBoardProp
   const isMyTurn = state.players[state.currentPlayerIndex]?.id === myId;
   const myPlayer = state.players.find(p => p.id === myId);
   const hasRolled = state.rollsLeft < 3;
+  const canUseBonusRoll =
+    isMyTurn &&
+    state.bonusRollEnabled === true &&
+    !state.bonusRollUsed?.[myId] &&
+    state.rollsLeft === 0;
   const allDiceHeld = state.held.every(Boolean);
 
   const myIndex = state.players.findIndex((p) => p.id === myId);
@@ -157,11 +162,19 @@ export default function YahtzeeBoard({ state, myId, onAction }: YahtzeeBoardProp
       : [];
 
   const handleRoll = () => {
-    if (isMyTurn && state.rollsLeft > 0 && !isRolling && !allDiceHeld) {
+    if (!isMyTurn || isRolling) return;
+    if (canUseBonusRoll) {
+      onAction({ type: 'use-bonus-roll' });
+      return;
+    }
+    if (state.rollsLeft > 0 && !allDiceHeld) {
       setIsRolling(true);
       onAction({ type: 'roll' });
     }
   };
+
+  const rollButtonDisabled =
+    isRolling || (canUseBonusRoll ? false : state.rollsLeft === 0 || allDiceHeld);
 
   const handleToggleHold = (index: number) => {
     if (isMyTurn && hasRolled && state.rollsLeft > 0 && !isRolling) {
@@ -440,10 +453,12 @@ export default function YahtzeeBoard({ state, myId, onAction }: YahtzeeBoardProp
           {isMyTurn ? (
             <button
               onClick={handleRoll}
-              disabled={state.rollsLeft === 0 || isRolling || allDiceHeld}
+              disabled={rollButtonDisabled}
               className={`yahtzee-roll-button flex items-center gap-2 px-6 py-3 rounded-xl text-white font-medium disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer ${
                 isYahtzeeCelebrationVisible
                   ? 'yahtzee-roll-button--gold'
+                  : canUseBonusRoll
+                  ? 'bg-amber-600 hover:bg-amber-500'
                   : 'bg-primary-600 hover:bg-primary-500'
               }`}
             >
@@ -452,6 +467,8 @@ export default function YahtzeeBoard({ state, myId, onAction }: YahtzeeBoardProp
                 ? 'Rolling...'
                 : isYahtzeeCelebrationVisible
                 ? 'YAHTZEE!!!'
+                : canUseBonusRoll
+                ? 'Bonus Roll (1 per game)'
                 : `Roll ${hasRolled ? `(${state.rollsLeft} left)` : ''}`}
             </button>
           ) : spectatorRollsLeftText ? (
