@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
-import { Dice5, Heart, Club, ArrowUpDown, Crown, LayoutGrid, Hexagon, Layers, Flag, Target, Spade, Triangle } from 'lucide-react';
+import { Dice5, Heart, Club, ArrowUpDown, Crown, LayoutGrid, Hexagon, Layers, Flag, Spade, Triangle } from 'lucide-react';
 import type { GameType, Player, GameStartOptions, TableEvent, TableEventInput } from '../networking/types';
 
 import { createYahtzeeState, processYahtzeeAction, isYahtzeeOver, runYahtzeeBotTurn, getYahtzeeWinners, getYahtzeeXpPlacementTiers } from './yahtzee/logic';
@@ -113,6 +113,7 @@ import TensOptions from './tens/TensOptions';
 import { PigIcon } from '../components/icons/PigIcon';
 import { CribbagePegHolesIcon } from '../components/icons/CribbagePegHolesIcon';
 import { CucumberIcon } from '../components/icons/CucumberIcon';
+import { MinigolfIcon } from '../components/icons/MinigolfIcon';
 
 // ---------------------------------------------------------------------------
 // Shared types
@@ -810,7 +811,7 @@ export const GAME_REGISTRY: Record<GameType, GameDefinition> = {
         'Release to putt. Banks off walls are your friend.',
       ],
     },
-    icon: Target,
+    icon: MinigolfIcon,
     theme: {
       gradient: 'from-purple-300/55 to-violet-400/45',
       cardBorder: 'border-purple-300/50',
@@ -1039,40 +1040,40 @@ export function gameHasCardDealing(gameType: GameType | null): boolean {
 
 /** All registered game types */
 export const ALL_GAME_TYPES: GameType[] = [
-  'backgammon',
-  'tens',
+  'yahtzee',
+  'hearts',
   'minigolf',
+  'up-and-down-the-river',
   'cucumber',
   'golf',
   'cribbage',
   'mobilization',
   'casino',
-  'yahtzee',
-  'hearts',
+  'tens',
   'twelve',
-  'up-and-down-the-river',
   'farkle',
   'cross-crib',
+  'backgammon',
   'settler',
   'poker',
 ];
 
 /** Game types shown in production (homepage order) */
 export const PRODUCTION_GAME_TYPES: GameType[] = [
-  'backgammon',
-  'tens',
+  'yahtzee',
+  'hearts',
   'minigolf',
+  'up-and-down-the-river',
   'cucumber',
   'golf',
   'cribbage',
   'mobilization',
   'casino',
-  'yahtzee',
-  'hearts',
+  'tens',
   'twelve',
-  'up-and-down-the-river',
   'farkle',
   'cross-crib',
+  'backgammon',
   'settler',
   'poker',
 ];
