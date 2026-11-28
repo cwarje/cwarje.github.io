@@ -78,7 +78,8 @@ describe('processYahtzeeAction use-bonus-roll', () => {
     const state = baseState();
     const next = processYahtzeeAction(state, { type: 'use-bonus-roll' }, 'human') as YahtzeeState;
     expect(next.rollsLeft).toBe(1);
-    expect(next.bonusRollUsed.human).toBe(true);
+    expect(next.bonusRollPending).toBe(true);
+    expect(next.bonusRollUsed.human).toBeUndefined();
     expect(next.dice).toEqual(state.dice);
   });
 
@@ -109,6 +110,37 @@ describe('processYahtzeeAction use-bonus-roll', () => {
     const afterRoll = processYahtzeeAction(afterBonus, { type: 'roll' }, 'human') as YahtzeeState;
     expect(afterRoll.rollsLeft).toBe(0);
     expect(afterRoll.dice).not.toEqual(afterBonus.dice);
+    expect(afterRoll.bonusRollUsed.human).toBe(true);
+    expect(afterRoll.bonusRollPending).toBe(false);
+  });
+
+  it('does not spend bonus when scoring without rolling after activation', () => {
+    const afterBonus = processYahtzeeAction(
+      baseState(),
+      { type: 'use-bonus-roll' },
+      'human',
+    ) as YahtzeeState;
+    const afterScore = processYahtzeeAction(
+      afterBonus,
+      { type: 'score', category: 'chance' },
+      'human',
+    ) as YahtzeeState;
+    expect(afterScore.bonusRollUsed.human).toBeUndefined();
+    expect(afterScore.bonusRollPending).toBe(false);
+
+    const laterTurn = {
+      ...afterScore,
+      currentPlayerIndex: 0,
+      rollsLeft: 0,
+      dice: [1, 1, 2, 2, 3],
+    } as YahtzeeState;
+    const canActivateAgain = processYahtzeeAction(
+      laterTurn,
+      { type: 'use-bonus-roll' },
+      'human',
+    ) as YahtzeeState;
+    expect(canActivateAgain.rollsLeft).toBe(1);
+    expect(canActivateAgain.bonusRollPending).toBe(true);
   });
 });
 
@@ -153,9 +185,15 @@ describe('bot bonus roll', () => {
     };
 
     expect(willYahtzeeBotScore(state)).toBe(false);
-    const next = runYahtzeeBotTurn(state) as YahtzeeState;
-    expect(next.rollsLeft).toBe(1);
-    expect(next.bonusRollUsed.bot).toBe(true);
+    const activated = runYahtzeeBotTurn(state) as YahtzeeState;
+    expect(activated.rollsLeft).toBe(1);
+    expect(activated.bonusRollPending).toBe(true);
+    expect(activated.bonusRollUsed.bot).toBeUndefined();
+
+    const withHolds = runYahtzeeBotTurn(activated) as YahtzeeState;
+    const afterRoll = runYahtzeeBotTurn(withHolds) as YahtzeeState;
+    expect(afterRoll.bonusRollUsed.bot).toBe(true);
+    expect(afterRoll.bonusRollPending).toBe(false);
   });
 
   it('scores when bonus is disabled', () => {

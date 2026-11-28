@@ -39,7 +39,8 @@ export interface YahtzeeState {
   yahtzeeBonus: Record<string, number>; // player id -> bonus count
   lastScoredCategory: Record<string, ScoreCategory | null>; // player id -> most recently scored category
   bonusRollEnabled: boolean;
-  bonusRollUsed: Record<string, boolean>; // player id -> whether one-time bonus roll was spent
+  bonusRollUsed: Record<string, boolean>; // player id -> whether one-time bonus roll was spent (actual roll)
+  bonusRollPending?: boolean; // bonus activated this turn but extra roll not yet taken
 }
 
 export type YahtzeeAction =

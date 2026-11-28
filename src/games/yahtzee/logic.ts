@@ -165,7 +165,8 @@ function canUseBonusRoll(state: YahtzeeState, playerId: string): boolean {
   return (
     isBonusRollEnabled(state) &&
     state.rollsLeft === 0 &&
-    !isBonusRollUsed(state, playerId)
+    !isBonusRollUsed(state, playerId) &&
+    state.bonusRollPending !== true
   );
 }
 
@@ -190,6 +191,7 @@ export function createYahtzeeState(players: Player[], options?: GameStartOptions
     lastScoredCategory: {},
     bonusRollEnabled: options?.yahtzeeBonusRoll === true,
     bonusRollUsed: {},
+    bonusRollPending: false,
   };
 }
 
@@ -206,11 +208,16 @@ export function processYahtzeeAction(state: unknown, action: unknown, playerId: 
     case 'roll': {
       if (s.rollsLeft <= 0) return state;
       const newDice = rollDice(s.dice, s.rollsLeft === 3 ? [false, false, false, false, false] : s.held);
+      const consumeBonus = s.bonusRollPending === true;
       return {
         ...s,
         dice: newDice,
         rollsLeft: s.rollsLeft - 1,
         held: s.rollsLeft === 3 ? [false, false, false, false, false] : s.held,
+        bonusRollPending: consumeBonus ? false : s.bonusRollPending,
+        bonusRollUsed: consumeBonus
+          ? { ...(s.bonusRollUsed ?? {}), [playerId]: true }
+          : s.bonusRollUsed,
       };
     }
     case 'use-bonus-roll': {
@@ -218,7 +225,7 @@ export function processYahtzeeAction(state: unknown, action: unknown, playerId: 
       return {
         ...s,
         rollsLeft: 1,
-        bonusRollUsed: { ...(s.bonusRollUsed ?? {}), [playerId]: true },
+        bonusRollPending: true,
       };
     }
     case 'toggle-hold': {
@@ -286,6 +293,7 @@ export function processYahtzeeAction(state: unknown, action: unknown, playerId: 
         gameOver,
         yahtzeeBonus: newBonuses,
         lastScoredCategory,
+        bonusRollPending: false,
       };
     }
   }
@@ -358,11 +366,16 @@ export function runYahtzeeBotTurn(state: unknown): unknown {
   if (s.rollsLeft > 0) {
     if (s.botReadyToReroll) {
       const newDice = rollDice(s.dice, s.held);
+      const consumeBonus = s.bonusRollPending === true;
       return {
         ...s,
         dice: newDice,
         rollsLeft: s.rollsLeft - 1,
         botReadyToReroll: false,
+        bonusRollPending: consumeBonus ? false : s.bonusRollPending,
+        bonusRollUsed: consumeBonus
+          ? { ...(s.bonusRollUsed ?? {}), [currentPlayer.id]: true }
+          : s.bonusRollUsed,
       };
     }
 
