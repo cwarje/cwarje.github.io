@@ -1,4 +1,10 @@
 import { describe, it, expect, beforeEach } from 'vitest';
+
+vi.mock('../siteTheme', () => ({
+  SITE_XMAS_THEME_ENABLED: false,
+  SITE_HEADER_TITLE: "Cam's Fav Games",
+}));
+
 import {
   HAT_CATALOG,
   HATS_FOR_PLAYER_PICKER,
